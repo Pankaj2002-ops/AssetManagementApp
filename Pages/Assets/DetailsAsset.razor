@@ -1,0 +1,201 @@
+@page "/assets/details/{id:int}"
+@using AssetManagementApp.Services
+@using AssetManagementApp.Models
+@inject IAssetService AssetService
+@inject NavigationManager Navigation
+@attribute [Authorize]
+
+<PageTitle>Asset Details - Asset Management</PageTitle>
+
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">Asset Details</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <div class="btn-group me-2">
+            <button type="button" class="btn btn-outline-secondary" @onclick="GoBack">
+                <i class="fas fa-arrow-left"></i> Back to List
+            </button>
+            <button type="button" class="btn btn-primary" @onclick="EditAsset">
+                <i class="fas fa-edit"></i> Edit
+            </button>
+        </div>
+    </div>
+</div>
+
+@if (asset == null)
+{
+    <div class="d-flex justify-content-center">
+        <div class="spinner-border" role="status">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+    </div>
+}
+else
+{
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Asset Information</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <p><strong>Asset ID:</strong> @asset.Id</p>
+                            <p><strong>Asset Name:</strong> @asset.AssetName</p>
+                            <p><strong>Asset Type:</strong> @asset.AssetType</p>
+                            <p><strong>Make/Model:</strong> @asset.MakeModel</p>
+                        </div>
+                        <div class="col-md-6">
+                            <p><strong>Serial Number:</strong> @asset.SerialNumber</p>
+                            <p><strong>Purchase Date:</strong> @asset.PurchaseDate.ToString("MMM dd, yyyy")</p>
+                            <p><strong>Warranty Expiry:</strong> @(asset.WarrantyExpiryDate?.ToString("MMM dd, yyyy") ?? "N/A")</p>
+                            <p><strong>Created Date:</strong> @asset.CreatedDate.ToString("MMM dd, yyyy")</p>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-4">
+                            <p><strong>Condition:</strong> 
+                                <span class="badge bg-@GetConditionBadgeColor(asset.Condition)">
+                                    @asset.Condition
+                                </span>
+                            </p>
+                        </div>
+                        <div class="col-md-4">
+                            <p><strong>Status:</strong> 
+                                <span class="badge bg-@GetStatusBadgeColor(asset.Status)">
+                                    @asset.Status
+                                </span>
+                            </p>
+                        </div>
+                        <div class="col-md-4">
+                            <p><strong>Is Spare:</strong> 
+                                @if (asset.IsSpare)
+                                {
+                                    <i class="fas fa-check text-success"></i> <text>Yes</text>
+                                }
+                                else
+                                {
+                                    <i class="fas fa-times text-muted"></i> <text>No</text>
+                                }
+                            </p>
+                        </div>
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(asset.Specifications))
+                    {
+                        <div class="row">
+                            <div class="col-12">
+                                <p><strong>Specifications:</strong></p>
+                                <div class="bg-light p-3 rounded">
+                                    @asset.Specifications
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Asset Assignment History -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Assignment History</h5>
+                </div>
+                <div class="card-body">
+                    @if (asset.AssetAssignments?.Any() == true)
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-striped">
+                                <thead class="table-dark">
+                                    <tr>
+                                        <th>Employee</th>
+                                        <th>Department</th>
+                                        <th>Assigned Date</th>
+                                        <th>Returned Date</th>
+                                        <th>Status</th>
+                                        <th>Notes</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var assignment in asset.AssetAssignments.OrderByDescending(aa => aa.AssignedDate))
+                                    {
+                                        <tr>
+                                            <td>@assignment.Employee.FullName</td>
+                                            <td>@assignment.Employee.Department</td>
+                                            <td>@assignment.AssignedDate.ToString("MMM dd, yyyy")</td>
+                                            <td>@(assignment.ReturnedDate?.ToString("MMM dd, yyyy") ?? "-")</td>
+                                            <td>
+                                                <span class="badge bg-@(assignment.IsActive ? "success" : "secondary")">
+                                                    @(assignment.IsActive ? "Active" : "Returned")
+                                                </span>
+                                            </td>
+                                            <td>@assignment.Notes</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle"></i> No assignment history found for this asset.
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+    
+    private Asset? asset;
+
+    protected override async Task OnInitializedAsync()
+    {
+        asset = await AssetService.GetAssetByIdAsync(Id);
+        if (asset == null)
+        {
+            Navigation.NavigateTo("/assets");
+        }
+    }
+
+    private void GoBack()
+    {
+        Navigation.NavigateTo("/assets");
+    }
+
+    private void EditAsset()
+    {
+        Navigation.NavigateTo($"/assets/edit/{Id}");
+    }
+
+    private string GetConditionBadgeColor(AssetCondition condition)
+    {
+        return condition switch
+        {
+            AssetCondition.New => "success",
+            AssetCondition.Good => "primary",
+            AssetCondition.NeedsRepair => "warning",
+            AssetCondition.Damaged => "danger",
+            _ => "secondary"
+        };
+    }
+
+    private string GetStatusBadgeColor(AssetStatus status)
+    {
+        return status switch
+        {
+            AssetStatus.Available => "success",
+            AssetStatus.Assigned => "info",
+            AssetStatus.UnderRepair => "warning",
+            AssetStatus.Retired => "secondary",
+            AssetStatus.Expired => "danger",
+            _ => "primary"
+        };
+    }
+}

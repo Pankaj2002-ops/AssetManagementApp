@@ -1,0 +1,401 @@
+@page "/assignments"
+@using AssetManagementApp.Services
+@using AssetManagementApp.Models
+@inject IAssetAssignmentService AssignmentService
+@inject IAssetService AssetService
+@inject IEmployeeService EmployeeService
+@inject NavigationManager Navigation
+@inject IJSRuntime JSRuntime
+@attribute [Authorize]
+
+<PageTitle>Asset Assignments - Asset Management</PageTitle>
+
+<div class="modern-page-header">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <h1 class="page-title mb-2">Asset Assignments</h1>
+            <p class="text-muted mb-0">Track and manage asset assignments to employees</p>
+        </div>
+        <div class="header-actions">
+            <button type="button" class="btn btn-primary" @onclick="ShowAssignModal">
+                <i class="fas fa-plus me-1"></i> Assign Asset
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Active Assignments -->
+<div class="modern-table-card mb-4">
+    <div class="table-header">
+        <div class="d-flex justify-content-between align-items-center">
+            <h6 class="mb-0"><i class="fas fa-handshake me-2 text-success"></i>Active Assignments</h6>
+            <span class="badge bg-success">@(activeAssignments?.Count() ?? 0)</span>
+        </div>
+    </div>
+    <div class="card-body">
+        @if (activeAssignments == null)
+        {
+            <div class="loading-container">
+                <div class="modern-spinner">
+                    <div class="spinner-ring"></div>
+                    <div class="spinner-ring"></div>
+                    <div class="spinner-ring"></div>
+                </div>
+                <p class="text-muted mt-3">Loading active assignments...</p>
+            </div>
+        }
+        else if (!activeAssignments.Any())
+        {
+            <div class="empty-state">
+                <div class="empty-state-icon">
+                    <i class="fas fa-handshake"></i>
+                </div>
+                <h5 class="empty-state-title">No Active Assignments</h5>
+                <p class="empty-state-text">No assets are currently assigned to employees. Start by assigning an asset.</p>
+                <button type="button" class="btn btn-primary" @onclick="ShowAssignModal">
+                    <i class="fas fa-plus me-1"></i> Assign First Asset
+                </button>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table modern-table">
+                    <thead>
+                        <tr>
+                            <th><span class="th-content">Asset</span></th>
+                            <th><span class="th-content">Serial Number</span></th>
+                            <th><span class="th-content">Employee</span></th>
+                            <th><span class="th-content">Department</span></th>
+                            <th><span class="th-content">Assigned Date</span></th>
+                            <th><span class="th-content">Notes</span></th>
+                            <th><span class="th-content">Actions</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var assignment in activeAssignments)
+                        {
+                            <tr class="table-row">
+                                <td>
+                                    <div class="asset-info">
+                                        <div class="asset-name">@assignment.Asset.AssetName</div>
+                                        <div class="asset-meta">@assignment.Asset.AssetType</div>
+                                    </div>
+                                </td>
+                                <td><code class="serial-code">@assignment.Asset.SerialNumber</code></td>
+                                <td>
+                                    <div class="employee-info">
+                                        <div class="employee-name">@assignment.Employee.FullName</div>
+                                        <div class="employee-email">@assignment.Employee.Email</div>
+                                    </div>
+                                </td>
+                                <td><span class="table-cell-content">@assignment.Employee.Department</span></td>
+                                <td><span class="table-cell-content">@assignment.AssignedDate.ToString("MMM dd, yyyy")</span></td>
+                                <td><span class="table-cell-content">@(string.IsNullOrEmpty(assignment.Notes) ? "—" : assignment.Notes)</span></td>
+                                <td>
+                                    <button type="button" class="btn-action btn-action-warning" @onclick="() => ShowReturnModal(assignment)" title="Return Asset">
+                                        <i class="fas fa-undo"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Assignment History -->
+<div class="modern-table-card">
+    <div class="table-header">
+        <div class="d-flex justify-content-between align-items-center">
+            <h6 class="mb-0"><i class="fas fa-history me-2 text-info"></i>Assignment History</h6>
+            <span class="badge bg-info">@(allAssignments?.Count() ?? 0) total</span>
+        </div>
+    </div>
+    <div class="card-body">
+        @if (allAssignments == null)
+        {
+            <div class="loading-container">
+                <div class="modern-spinner">
+                    <div class="spinner-ring"></div>
+                    <div class="spinner-ring"></div>
+                    <div class="spinner-ring"></div>
+                </div>
+                <p class="text-muted mt-3">Loading assignment history...</p>
+            </div>
+        }
+        else if (!allAssignments.Any())
+        {
+            <div class="empty-state">
+                <div class="empty-state-icon">
+                    <i class="fas fa-history"></i>
+                </div>
+                <h5 class="empty-state-title">No Assignment History</h5>
+                <p class="empty-state-text">No assignment history available yet.</p>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table modern-table">
+                    <thead>
+                        <tr>
+                            <th><span class="th-content">Asset</span></th>
+                            <th><span class="th-content">Employee</span></th>
+                            <th><span class="th-content">Assigned Date</span></th>
+                            <th><span class="th-content">Returned Date</span></th>
+                            <th><span class="th-content">Status</span></th>
+                            <th><span class="th-content">Notes</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var assignment in allAssignments.Take(20))
+                        {
+                            <tr class="table-row">
+                                <td>
+                                    <div class="asset-info">
+                                        <div class="asset-name">@assignment.Asset.AssetName</div>
+                                        <div class="asset-meta">@assignment.Asset.SerialNumber</div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="employee-info">
+                                        <div class="employee-name">@assignment.Employee.FullName</div>
+                                        <div class="employee-email">@assignment.Employee.Department</div>
+                                    </div>
+                                </td>
+                                <td><span class="table-cell-content">@assignment.AssignedDate.ToString("MMM dd, yyyy")</span></td>
+                                <td><span class="table-cell-content">@(assignment.ReturnedDate?.ToString("MMM dd, yyyy") ?? "—")</span></td>
+                                <td>
+                                    <span class="modern-badge @(assignment.IsActive ? "status-active" : "status-returned")" 
+                                          style="@(assignment.IsActive ? "background-color: #10b981 !important; color: white !important; display: inline-block; padding: 0.375rem 0.75rem; border-radius: 0.5rem; font-size: 0.75rem; font-weight: 500; text-transform: uppercase;" : "background-color: #64748b !important; color: white !important; display: inline-block; padding: 0.375rem 0.75rem; border-radius: 0.5rem; font-size: 0.75rem; font-weight: 500; text-transform: uppercase;")">
+                                        @(assignment.IsActive ? "Active" : "Returned")
+                                    </span>
+                                </td>
+                                <td><span class="table-cell-content">@(string.IsNullOrEmpty(assignment.Notes) ? "—" : assignment.Notes)</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Assign Asset Modal -->
+@if (showAssignModal)
+{
+    <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Assign Asset</h5>
+                    <button type="button" class="btn-close" @onclick="CloseAssignModal"></button>
+                </div>
+                <div class="modal-body">
+                    <EditForm Model="@assignmentModel" OnValidSubmit="@HandleAssignSubmit">
+                        <DataAnnotationsValidator />
+                        <ValidationSummary class="alert alert-danger" />
+
+                        <div class="mb-3">
+                            <label for="assetSelect" class="form-label">Asset *</label>
+                            <select id="assetSelect" class="form-select" @bind="assignmentModel.AssetId">
+                                <option value="0">Select an asset...</option>
+                                @if (availableAssets != null)
+                                {
+                                    @foreach (var asset in availableAssets)
+                                    {
+                                        <option value="@asset.Id">@asset.AssetName - @asset.SerialNumber</option>
+                                    }
+                                }
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="employeeSelect" class="form-label">Employee *</label>
+                            <select id="employeeSelect" class="form-select" @bind="assignmentModel.EmployeeId">
+                                <option value="0">Select an employee...</option>
+                                @if (activeEmployees != null)
+                                {
+                                    @foreach (var employee in activeEmployees)
+                                    {
+                                        <option value="@employee.Id">@employee.FullName - @employee.Department</option>
+                                    }
+                                }
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="notes" class="form-label">Notes</label>
+                            <textarea id="notes" class="form-control" rows="3" @bind="assignmentModel.Notes"></textarea>
+                        </div>
+
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <button type="button" class="btn btn-secondary me-md-2" @onclick="CloseAssignModal">Cancel</button>
+                            <button type="submit" class="btn btn-primary" disabled="@isSubmitting">
+                                @if (isSubmitting)
+                                {
+                                    <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+                                }
+                                Assign Asset
+                            </button>
+                        </div>
+                    </EditForm>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- Return Asset Modal -->
+@if (showReturnModal && selectedAssignment != null)
+{
+    <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Return Asset</h5>
+                    <button type="button" class="btn-close" @onclick="CloseReturnModal"></button>
+                </div>
+                <div class="modal-body">
+                    <p><strong>Asset:</strong> @selectedAssignment.Asset.AssetName</p>
+                    <p><strong>Employee:</strong> @selectedAssignment.Employee.FullName</p>
+                    <p><strong>Assigned Date:</strong> @selectedAssignment.AssignedDate.ToString("MMM dd, yyyy")</p>
+                    
+                    <div class="mb-3">
+                        <label for="returnNotes" class="form-label">Return Notes</label>
+                        <textarea id="returnNotes" class="form-control" rows="3" @bind="returnNotes"></textarea>
+                    </div>
+
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <button type="button" class="btn btn-secondary me-md-2" @onclick="CloseReturnModal">Cancel</button>
+                        <button type="button" class="btn btn-warning" @onclick="HandleReturnSubmit" disabled="@isSubmitting">
+                            @if (isSubmitting)
+                            {
+                                <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+                            }
+                            Return Asset
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private IEnumerable<AssetAssignment>? activeAssignments;
+    private IEnumerable<AssetAssignment>? allAssignments;
+    private IEnumerable<Asset>? availableAssets;
+    private IEnumerable<Employee>? activeEmployees;
+
+    private bool showAssignModal = false;
+    private bool showReturnModal = false;
+    private bool isSubmitting = false;
+    private AssetAssignment? selectedAssignment;
+    private string returnNotes = string.Empty;
+
+    private AssignmentModel assignmentModel = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadData();
+    }
+
+    private async Task LoadData()
+    {
+        activeAssignments = await AssignmentService.GetActiveAssignmentsAsync();
+        allAssignments = await AssignmentService.GetAllAssignmentsAsync();
+        availableAssets = await AssetService.GetAvailableAssetsAsync();
+        activeEmployees = (await EmployeeService.GetAllEmployeesAsync()).Where(e => e.Status == EmployeeStatus.Active);
+    }
+
+    private void ShowAssignModal()
+    {
+        assignmentModel = new AssignmentModel();
+        showAssignModal = true;
+    }
+
+    private void CloseAssignModal()
+    {
+        showAssignModal = false;
+    }
+
+    private void ShowReturnModal(AssetAssignment assignment)
+    {
+        selectedAssignment = assignment;
+        returnNotes = string.Empty;
+        showReturnModal = true;
+    }
+
+    private void CloseReturnModal()
+    {
+        showReturnModal = false;
+        selectedAssignment = null;
+    }
+
+    private async Task HandleAssignSubmit()
+    {
+        if (assignmentModel.AssetId == 0 || assignmentModel.EmployeeId == 0)
+        {
+            await JSRuntime.InvokeVoidAsync("alert", "Please select both an asset and an employee.");
+            return;
+        }
+
+        isSubmitting = true;
+        try
+        {
+            await AssignmentService.AssignAssetAsync(assignmentModel.AssetId, assignmentModel.EmployeeId, assignmentModel.Notes);
+            await JSRuntime.InvokeVoidAsync("alert", "Asset assigned successfully!");
+            CloseAssignModal();
+            await LoadData();
+        }
+        catch (Exception ex)
+        {
+            await JSRuntime.InvokeVoidAsync("alert", $"Error assigning asset: {ex.Message}");
+        }
+        finally
+        {
+            isSubmitting = false;
+        }
+    }
+
+    private async Task HandleReturnSubmit()
+    {
+        if (selectedAssignment == null) return;
+
+        isSubmitting = true;
+        try
+        {
+            var success = await AssignmentService.ReturnAssetAsync(selectedAssignment.Id, returnNotes);
+            if (success)
+            {
+                await JSRuntime.InvokeVoidAsync("alert", "Asset returned successfully!");
+                CloseReturnModal();
+                await LoadData();
+            }
+            else
+            {
+                await JSRuntime.InvokeVoidAsync("alert", "Error returning asset.");
+            }
+        }
+        catch (Exception ex)
+        {
+            await JSRuntime.InvokeVoidAsync("alert", $"Error returning asset: {ex.Message}");
+        }
+        finally
+        {
+            isSubmitting = false;
+        }
+    }
+
+    public class AssignmentModel
+    {
+        public int AssetId { get; set; }
+        public int EmployeeId { get; set; }
+        public string Notes { get; set; } = string.Empty;
+    }
+}
+

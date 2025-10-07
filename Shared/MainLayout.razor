@@ -1,0 +1,33 @@
+@*
+    Main layout component for the Asset Management Application.
+    Provides the overall page structure with sidebar navigation and main content area.
+    Features responsive design with authentication display and proper content organization.
+*@
+@inherits LayoutComponentBase
+@inject NavigationManager Navigation
+@inject IJSRuntime JSRuntime
+
+<div class="page">
+    @* Sidebar containing the main navigation menu *@
+    <div class="sidebar">
+        <NavMenu />
+    </div>
+
+    @* Main content area with authentication display and page content *@
+    <main>
+        @* Top row with user authentication status and controls *@
+        <div class="top-row px-4 auth">
+            <LoginDisplay />
+        </div>
+
+        @* Main content area where individual pages are rendered *@
+        <article class="content px-4">
+            @Body
+        </article>
+    </main>
+</div>
+
+@code {
+    // Empty code block to satisfy Blazor component requirements
+}
+

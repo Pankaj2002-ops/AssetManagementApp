@@ -1,0 +1,200 @@
+@page "/assets/edit/{id:int}"
+@using AssetManagementApp.Services
+@using AssetManagementApp.Models
+@inject IAssetService AssetService
+@inject NavigationManager Navigation
+@inject IJSRuntime JSRuntime
+@attribute [Authorize]
+
+<PageTitle>Edit Asset - Asset Management</PageTitle>
+
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">Edit Asset</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <div class="btn-group me-2">
+            <button type="button" class="btn btn-outline-secondary" @onclick="Cancel">
+                <i class="fas fa-arrow-left"></i> Back to List
+            </button>
+        </div>
+    </div>
+</div>
+
+@if (asset == null)
+{
+    <div class="d-flex justify-content-center">
+        <div class="spinner-border" role="status">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+    </div>
+}
+else
+{
+    <div class="row">
+        <div class="col-md-10">
+            <div class="card">
+                <div class="card-body">
+                    <EditForm Model="@asset" OnValidSubmit="@HandleValidSubmit">
+                        <DataAnnotationsValidator />
+                        <ValidationSummary class="alert alert-danger" />
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="assetName" class="form-label">Asset Name *</label>
+                                    <InputText id="assetName" class="form-control" @bind-Value="asset.AssetName" />
+                                    <ValidationMessage For="@(() => asset.AssetName)" />
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="assetType" class="form-label">Asset Type *</label>
+                                    <InputText id="assetType" class="form-control" @bind-Value="asset.AssetType" />
+                                    <ValidationMessage For="@(() => asset.AssetType)" />
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="makeModel" class="form-label">Make/Model</label>
+                                    <InputText id="makeModel" class="form-control" @bind-Value="asset.MakeModel" />
+                                    <ValidationMessage For="@(() => asset.MakeModel)" />
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="serialNumber" class="form-label">Serial Number *</label>
+                                    <InputText id="serialNumber" class="form-control" @bind-Value="asset.SerialNumber" />
+                                    <ValidationMessage For="@(() => asset.SerialNumber)" />
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="purchaseDate" class="form-label">Purchase Date</label>
+                                    <InputDate id="purchaseDate" class="form-control" @bind-Value="asset.PurchaseDate" />
+                                    <ValidationMessage For="@(() => asset.PurchaseDate)" />
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="warrantyExpiryDate" class="form-label">Warranty Expiry Date</label>
+                                    <InputDate id="warrantyExpiryDate" class="form-control" @bind-Value="asset.WarrantyExpiryDate" />
+                                    <ValidationMessage For="@(() => asset.WarrantyExpiryDate)" />
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    <label for="condition" class="form-label">Condition</label>
+                                    <InputSelect id="condition" class="form-select" @bind-Value="asset.Condition">
+                                        <option value="@AssetCondition.New">New</option>
+                                        <option value="@AssetCondition.Good">Good</option>
+                                        <option value="@AssetCondition.NeedsRepair">Needs Repair</option>
+                                        <option value="@AssetCondition.Damaged">Damaged</option>
+                                    </InputSelect>
+                                    <ValidationMessage For="@(() => asset.Condition)" />
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    <label for="status" class="form-label">Status</label>
+                                    <InputSelect id="status" class="form-select" @bind-Value="asset.Status">
+                                        <option value="@AssetStatus.Available">Available</option>
+                                        <option value="@AssetStatus.Assigned">Assigned</option>
+                                        <option value="@AssetStatus.UnderRepair">Under Repair</option>
+                                        <option value="@AssetStatus.Retired">Retired</option>
+                                        <option value="@AssetStatus.Expired">Expired</option>
+                                    </InputSelect>
+                                    <ValidationMessage For="@(() => asset.Status)" />
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    <div class="form-check mt-4">
+                                        <InputCheckbox id="isSpare" class="form-check-input" @bind-Value="asset.IsSpare" />
+                                        <label class="form-check-label" for="isSpare">
+                                            Is Spare Asset
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="specifications" class="form-label">Specifications / Details</label>
+                            <InputTextArea id="specifications" class="form-control" rows="4" @bind-Value="asset.Specifications" />
+                            <ValidationMessage For="@(() => asset.Specifications)" />
+                        </div>
+
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <button type="button" class="btn btn-secondary me-md-2" @onclick="Cancel">Cancel</button>
+                            <button type="submit" class="btn btn-primary" disabled="@isSubmitting">
+                                @if (isSubmitting)
+                                {
+                                    <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+                                }
+                                Update Asset
+                            </button>
+                        </div>
+                    </EditForm>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+    
+    private Asset? asset;
+    private bool isSubmitting = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        asset = await AssetService.GetAssetByIdAsync(Id);
+        if (asset == null)
+        {
+            Navigation.NavigateTo("/assets");
+        }
+    }
+
+    private async Task HandleValidSubmit()
+    {
+        if (asset == null) return;
+
+        // Check if serial number already exists (excluding current asset)
+        var serialExists = await AssetService.SerialNumberExistsAsync(asset.SerialNumber, asset.Id);
+        if (serialExists)
+        {
+            await JSRuntime.InvokeVoidAsync("alert", "Serial number already exists. Please use a unique serial number.");
+            return;
+        }
+
+        isSubmitting = true;
+        try
+        {
+            await AssetService.UpdateAssetAsync(asset);
+            await JSRuntime.InvokeVoidAsync("alert", "Asset updated successfully!");
+            Navigation.NavigateTo("/assets");
+        }
+        catch (Exception ex)
+        {
+            await JSRuntime.InvokeVoidAsync("alert", $"Error updating asset: {ex.Message}");
+        }
+        finally
+        {
+            isSubmitting = false;
+        }
+    }
+
+    private void Cancel()
+    {
+        Navigation.NavigateTo("/assets");
+    }
+}

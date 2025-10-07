@@ -1,0 +1,64 @@
+@*
+    Login display component for the top navigation bar.
+    Shows different content based on user authentication status.
+    Provides logout functionality and displays user information when authenticated.
+    Features the application branding and responsive design.
+*@
+@using Microsoft.AspNetCore.Identity
+@inject SignInManager<IdentityUser> SignInManager
+@inject UserManager<IdentityUser> UserManager
+@inject NavigationManager Navigation
+@inject IJSRuntime JSRuntime
+
+<AuthorizeView>
+    <Authorized>
+        <div class="d-flex justify-content-between align-items-center w-100">
+            <a href="/" class="navbar-brand" style="color: black; font-weight: bold; font-size: 1.5rem;">
+                <span class="fas fa-cube me-2"></span>
+                <span>Asset Management</span>
+            </a>
+            <div>
+                <span class="navbar-text me-3">Hello, @context.User.Identity?.Name!</span>
+                <button type="button" class="btn btn-outline-primary btn-sm" @onclick="Logout">
+                    <i class="fas fa-sign-out-alt"></i> Log out
+                </button>
+            </div>
+        </div>
+    </Authorized>
+    <NotAuthorized>
+        <a href="/login" class="btn btn-outline-primary btn-sm">
+            <i class="fas fa-sign-in-alt"></i> Log in
+        </a>
+    </NotAuthorized>
+</AuthorizeView>
+
+@code {
+    /// <summary>
+    /// Handles user logout by submitting a POST request to the logout endpoint.
+    /// Uses JavaScript to create and submit a form to maintain proper cookie context.
+    /// Includes fallback navigation in case JavaScript execution fails.
+    /// </summary>
+    private async Task Logout()
+    {
+        try
+        {
+            // Use JavaScript to submit a form POST to maintain cookie context
+            var script = @"
+                const form = document.createElement('form');
+                form.method = 'POST';
+                form.action = '/api/login/logout';
+                form.style.display = 'none';
+                document.body.appendChild(form);
+                form.submit();
+            ";
+
+            await JSRuntime.InvokeVoidAsync("eval", script);
+        }
+        catch (Exception)
+        {
+            // Fallback to navigation if JavaScript fails
+            Navigation.NavigateTo("/login", forceLoad: true);
+        }
+    }
+}
+

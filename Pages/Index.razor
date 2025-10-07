@@ -1,0 +1,367 @@
+@*
+    Dashboard page - Main landing page for the Asset Management Application.
+    Displays comprehensive overview of asset statistics, recent activities, and key metrics.
+    Features responsive design with modern cards, charts, and real-time data updates.
+    Requires user authentication to access.
+*@
+@page "/"
+@using AssetManagementApp.Services
+@using AssetManagementApp.Models
+@inject IDashboardService DashboardService
+@attribute [Authorize]
+
+<PageTitle>Dashboard - Asset Management</PageTitle>
+
+@* Page header with title *@
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">Dashboard</h1>
+</div>
+
+@if (dashboardData == null)
+{
+    <div class="d-flex justify-content-center">
+        <div class="spinner-border" role="status">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+    </div>
+}
+else
+{
+    <!-- Summary Cards -->
+    <div class="row mb-4">
+        <div class="col-xl-2 col-md-4 mb-4">
+            <div class="card border-left-primary shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">Total Assets</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">@dashboardData.TotalAssets</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-laptop fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-2 col-md-4 mb-4">
+            <div class="card border-left-success shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-success text-uppercase mb-1">Available</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">@dashboardData.AvailableAssets</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-check-circle fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-2 col-md-4 mb-4">
+            <div class="card border-left-info shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-info text-uppercase mb-1">Assigned</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">@dashboardData.AssignedAssets</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-user-check fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-2 col-md-4 mb-4">
+            <div class="card border-left-warning shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">Under Repair</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">@dashboardData.UnderRepairAssets</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-tools fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-2 col-md-4 mb-4">
+            <div class="card border-left-secondary shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-secondary text-uppercase mb-1">Retired</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">@dashboardData.RetiredAssets</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-archive fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-2 col-md-4 mb-4">
+            <div class="card border-left-dark shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-dark text-uppercase mb-1">Spare Assets</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">@dashboardData.SpareAssets</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-boxes fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Assets by Type Chart -->
+        <div class="col-xl-4 col-lg-5">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+                    <h6 class="m-0 font-weight-bold text-primary">Assets by Type</h6>
+                </div>
+                <div class="card-body">
+                    @if (dashboardData.AssetsByType.Any())
+                    {
+                        <div class="row">
+                            <div class="col-md-6">
+                                <!-- SVG Pie Chart -->
+                                <div class="pie-chart-container">
+                                    <svg class="pie-chart-svg" viewBox="0 0 200 200">
+                                        @{
+                                            double currentAngle = 0;
+                                            int svgColorIndex = 0;
+                                            double centerX = 100;
+                                            double centerY = 100;
+                                            double radius = 80;
+                                        }
+                                        @foreach (var assetType in dashboardData.AssetsByType)
+                                        {
+                                            var percentage = (double)assetType.Value / dashboardData.TotalAssets;
+                                            var angle = percentage * 360;
+                                            var startAngle = currentAngle;
+                                            var endAngle = currentAngle + angle;
+                                            
+                                            var startAngleRad = (startAngle - 90) * Math.PI / 180;
+                                            var endAngleRad = (endAngle - 90) * Math.PI / 180;
+                                            
+                                            var x1 = centerX + radius * Math.Cos(startAngleRad);
+                                            var y1 = centerY + radius * Math.Sin(startAngleRad);
+                                            var x2 = centerX + radius * Math.Cos(endAngleRad);
+                                            var y2 = centerY + radius * Math.Sin(endAngleRad);
+                                            
+                                            var largeArcFlag = angle > 180 ? 1 : 0;
+                                            
+                                            var pathData = $"M {centerX} {centerY} L {x1.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)} {y1.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)} A {radius} {radius} 0 {largeArcFlag} 1 {x2.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)} {y2.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)} Z";
+                                            
+                                            <path d="@pathData" fill="@GetChartColor(svgColorIndex)" stroke="white" stroke-width="2">
+                                                <title>@assetType.Key: @assetType.Value (@(percentage * 100).ToString("F1"))%</title>
+                                            </path>
+                                            
+                                            currentAngle += angle;
+                                            svgColorIndex++;
+                                        }
+                                        
+                                        <!-- Center circle -->
+                                        <circle cx="100" cy="100" r="30" fill="white" stroke="#ddd" stroke-width="2"/>
+                                        
+                                        <!-- Center text -->
+                                        <text x="100" y="95" text-anchor="middle" font-size="18" font-weight="bold" fill="#333">@dashboardData.TotalAssets</text>
+                                        <text x="100" y="110" text-anchor="middle" font-size="10" fill="#666">ASSETS</text>
+                                    </svg>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <!-- Legend -->
+                                <div class="pie-chart-legend">
+                                    @{int legendColorIndex = 0;}
+                                    @foreach (var assetType in dashboardData.AssetsByType)
+                                    {
+                                        <div class="legend-item mb-2">
+                                            <span class="legend-color" style="background-color: @GetChartColor(legendColorIndex)"></span>
+                                            <span class="legend-label">@assetType.Key</span>
+                                            <span class="legend-value">@assetType.Value (@(((double)assetType.Value / dashboardData.TotalAssets * 100).ToString("F1"))%)</span>
+                                        </div>
+                                        legendColorIndex++;
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="text-muted">No assets found.</p>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Assets -->
+        <div class="col-xl-4 col-lg-7">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+                    <h6 class="m-0 font-weight-bold text-primary">Recent Assets</h6>
+                    <a href="/assets" class="btn btn-sm btn-primary">View All</a>
+                </div>
+                <div class="card-body">
+                    @if (dashboardData.RecentAssets.Any())
+                    {
+                        @foreach (var asset in dashboardData.RecentAssets.Take(5))
+                        {
+                            <div class="d-flex align-items-center mb-3">
+                                <div class="me-3">
+                                    <i class="fas fa-laptop text-primary"></i>
+                                </div>
+                                <div class="flex-grow-1">
+                                    <div class="fw-bold">@asset.AssetName</div>
+                                    <div class="small text-muted">@asset.AssetType - @asset.SerialNumber</div>
+                                </div>
+                                <div class="text-end">
+                                    <span class="badge bg-@GetStatusBadgeColor(asset.Status)">@asset.Status</span>
+                                </div>
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <p class="text-muted">No recent assets found.</p>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Assets Nearing Warranty Expiry -->
+        <div class="col-xl-4 col-lg-12">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+                    <h6 class="m-0 font-weight-bold text-warning">Warranty Expiring Soon</h6>
+                </div>
+                <div class="card-body">
+                    @if (dashboardData.AssetsNearingWarrantyExpiry.Any())
+                    {
+                        @foreach (var asset in dashboardData.AssetsNearingWarrantyExpiry.Take(5))
+                        {
+                            <div class="d-flex align-items-center mb-3">
+                                <div class="me-3">
+                                    <i class="fas fa-exclamation-triangle text-warning"></i>
+                                </div>
+                                <div class="flex-grow-1">
+                                    <div class="fw-bold">@asset.AssetName</div>
+                                    <div class="small text-muted">Expires: @asset.WarrantyExpiryDate?.ToString("MMM dd, yyyy")</div>
+                                </div>
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <p class="text-muted">No assets nearing warranty expiry.</p>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    /// <summary>
+    /// Holds the dashboard data loaded from the service.
+    /// Contains asset statistics, charts data, and recent activities.
+    /// </summary>
+    private DashboardData? dashboardData;
+
+    /// <summary>
+    /// Initializes the dashboard by loading data from the dashboard service.
+    /// Called automatically when the component is first rendered.
+    /// </summary>
+    protected override async Task OnInitializedAsync()
+    {
+        dashboardData = await DashboardService.GetDashboardDataAsync();
+    }
+
+    /// <summary>
+    /// Gets the appropriate Bootstrap badge color class for an asset status.
+    /// Used for consistent status visualization across the dashboard.
+    /// </summary>
+    /// <param name="status">The asset status to get color for</param>
+    /// <returns>Bootstrap color class name (success, info, warning, etc.)</returns>
+    private string GetStatusBadgeColor(AssetStatus status)
+    {
+        return status switch
+        {
+            AssetStatus.Available => "success",
+            AssetStatus.Assigned => "info",
+            AssetStatus.UnderRepair => "warning",
+            AssetStatus.Retired => "secondary",
+            AssetStatus.Expired => "danger",
+            _ => "primary"
+        };
+    }
+
+    /// <summary>
+    /// Generates a CSS conic-gradient for the pie chart visualization.
+    /// Creates proportional segments based on asset type distribution.
+    /// </summary>
+    /// <returns>CSS conic-gradient string for styling the pie chart</returns>
+    private string GetPieChartGradient()
+    {
+        if (dashboardData == null || !dashboardData.AssetsByType.Any())
+            return "conic-gradient(#ddd 0deg 360deg)";
+
+        var segments = new List<string>();
+        double currentAngle = 0;
+        int colorIndex = 0;
+
+        foreach (var assetType in dashboardData.AssetsByType)
+        {
+            double percentage = (double)assetType.Value / dashboardData.TotalAssets;
+            double angle = percentage * 360;
+            
+            string color = GetChartColor(colorIndex);
+            segments.Add($"{color} {currentAngle}deg {currentAngle + angle}deg");
+            
+            currentAngle += angle;
+            colorIndex++;
+        }
+
+        return $"conic-gradient({string.Join(", ", segments)})";
+    }
+
+    /// <summary>
+    /// Gets a color from the predefined color palette for chart visualization.
+    /// Cycles through colors if there are more asset types than available colors.
+    /// </summary>
+    /// <param name="index">The index of the color to retrieve</param>
+    /// <returns>Hex color code for the chart segment</returns>
+    private string GetChartColor(int index)
+    {
+        var colors = new[]
+        {
+            "#3498db", // Blue
+            "#e74c3c", // Red
+            "#f39c12", // Orange
+            "#2ecc71", // Green
+            "#9b59b6", // Purple
+            "#1abc9c", // Teal
+            "#34495e", // Dark Gray
+            "#e67e22", // Dark Orange
+            "#8e44ad", // Dark Purple
+            "#27ae60"  // Dark Green
+        };
+
+        return colors[index % colors.Length];
+    }
+}
+

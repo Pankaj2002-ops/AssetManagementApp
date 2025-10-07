@@ -1,0 +1,285 @@
+@*
+    Navigation menu component for the Asset Management Application.
+    Provides responsive sidebar navigation with modern styling and icons.
+    Features collapsible menu for mobile devices and active link highlighting.
+*@
+
+@* Top navigation bar with toggle button for mobile responsiveness *@
+<div class="top-row ps-3 navbar navbar-dark">
+    <div class="container-fluid">
+        <button title="Navigation menu" class="navbar-toggler" @onclick="ToggleNavMenu">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+    </div>
+</div>
+
+@* Main navigation menu with collapsible functionality *@
+<div class="@NavMenuCssClass nav-scrollable" @onclick="CollapseNavMenu">
+    <nav class="flex-column modern-nav">
+        <div class="nav-item px-3">
+            <NavLink class="nav-link modern-nav-link" href="" Match="NavLinkMatch.All">
+                <span class="nav-icon">
+                    <i class="fas fa-chart-line" aria-hidden="true"></i>
+                </span>
+                <span class="nav-text">Dashboard</span>
+                <span class="nav-indicator"></span>
+            </NavLink>
+        </div>
+        <div class="nav-item px-3">
+            <NavLink class="nav-link modern-nav-link" href="employees">
+                <span class="nav-icon">
+                    <i class="fas fa-users" aria-hidden="true"></i>
+                </span>
+                <span class="nav-text">Employees</span>
+                <span class="nav-indicator"></span>
+            </NavLink>
+        </div>
+        <div class="nav-item px-3">
+            <NavLink class="nav-link modern-nav-link" href="assets">
+                <span class="nav-icon">
+                    <i class="fas fa-laptop" aria-hidden="true"></i>
+                </span>
+                <span class="nav-text">Assets</span>
+                <span class="nav-indicator"></span>
+            </NavLink>
+        </div>
+        <div class="nav-item px-3">
+            <NavLink class="nav-link modern-nav-link" href="assignments">
+                <span class="nav-icon">
+                    <i class="fas fa-handshake" aria-hidden="true"></i>
+                </span>
+                <span class="nav-text">Assignments</span>
+                <span class="nav-indicator"></span>
+            </NavLink>
+        </div>
+        <div class="nav-item px-3">
+            <NavLink class="nav-link modern-nav-link" href="reports">
+                <span class="nav-icon">
+                    <i class="fas fa-chart-bar" aria-hidden="true"></i>
+                </span>
+                <span class="nav-text">Reports</span>
+                <span class="nav-indicator"></span>
+            </NavLink>
+        </div>
+    </nav>
+</div>
+
+@code {
+    /// <summary>
+    /// Controls the collapsed state of the navigation menu.
+    /// True = collapsed (hidden on mobile), False = expanded (visible on mobile).
+    /// </summary>
+    private bool collapseNavMenu = true;
+
+    /// <summary>
+    /// Gets the CSS class for the navigation menu based on its collapsed state.
+    /// Returns "collapse" when menu should be hidden, null when visible.
+    /// </summary>
+    private string? NavMenuCssClass => collapseNavMenu ? "collapse" : null;
+
+    /// <summary>
+    /// Toggles the navigation menu between collapsed and expanded states.
+    /// Used by the hamburger menu button on mobile devices.
+    /// </summary>
+    private void ToggleNavMenu()
+    {
+        collapseNavMenu = !collapseNavMenu;
+    }
+
+    /// <summary>
+    /// Collapses the navigation menu to its default hidden state.
+    /// Called when clicking on menu items to auto-hide menu on mobile.
+    /// </summary>
+    private void CollapseNavMenu()
+    {
+        collapseNavMenu = true;
+    }
+}
+
+<style>
+    .brand-text {
+        font-weight: 700;
+        font-size: 1.125rem;
+        background: linear-gradient(135deg, #ffffff 0%, #f1f5f9 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    .modern-nav {
+        padding-top: 1rem;
+    }
+
+    .modern-nav-link {
+        position: relative;
+        display: flex !important;
+        align-items: center;
+        padding: 0.875rem 1rem !important;
+        margin: 0.25rem 0.75rem;
+        border-radius: var(--radius-lg) !important;
+        transition: all var(--transition-normal) !important;
+        text-decoration: none !important;
+        overflow: hidden;
+    }
+
+    .modern-nav-link::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.05) 100%);
+        opacity: 0;
+        transition: var(--transition-normal);
+        z-index: 1;
+    }
+
+    .modern-nav-link:hover::before {
+        opacity: 1;
+    }
+
+    .nav-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 2.5rem;
+        height: 2.5rem;
+        border-radius: var(--radius-md);
+        background: rgba(255, 255, 255, 0.1);
+        margin-right: 0.875rem;
+        transition: var(--transition-normal);
+        position: relative;
+        z-index: 2;
+    }
+
+    .nav-icon i {
+        font-size: 1.125rem;
+        color: rgba(255, 255, 255, 0.9);
+        transition: var(--transition-normal);
+    }
+
+    .nav-text {
+        font-weight: 500;
+        font-size: 0.875rem;
+        color: rgba(255, 255, 255, 0.9);
+        transition: var(--transition-normal);
+        position: relative;
+        z-index: 2;
+        flex: 1;
+    }
+
+    .nav-indicator {
+        width: 4px;
+        height: 4px;
+        border-radius: 50%;
+        background: transparent;
+        transition: var(--transition-normal);
+        position: relative;
+        z-index: 2;
+    }
+
+    .modern-nav-link:hover {
+        background: rgba(255, 255, 255, 0.15) !important;
+        transform: translateX(4px);
+    }
+
+    .modern-nav-link:hover .nav-icon {
+        background: rgba(255, 255, 255, 0.2);
+        transform: scale(1.1);
+    }
+
+    .modern-nav-link:hover .nav-icon i {
+        color: #ffffff;
+        transform: scale(1.1);
+    }
+
+    .modern-nav-link:hover .nav-text {
+        color: #ffffff;
+    }
+
+    .modern-nav-link.active {
+        background: rgba(255, 255, 255, 0.2) !important;
+        transform: translateX(6px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    }
+
+    .modern-nav-link.active .nav-icon {
+        background: rgba(255, 255, 255, 0.3);
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+    }
+
+    .modern-nav-link.active .nav-icon i {
+        color: #ffffff;
+    }
+
+    .modern-nav-link.active .nav-text {
+        color: #ffffff;
+        font-weight: 600;
+    }
+
+    .modern-nav-link.active .nav-indicator {
+        background: #ffffff;
+        box-shadow: 0 0 8px rgba(255, 255, 255, 0.6);
+    }
+
+    /* Mobile Navigation Collapse */
+    .nav-scrollable {
+        transition: var(--transition-normal);
+        overflow: hidden;
+    }
+
+    .nav-scrollable.collapse {
+        height: 0 !important;
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+
+    .nav-scrollable:not(.collapse) {
+        height: auto;
+        opacity: 1;
+        transform: translateY(0);
+    }
+
+    @@media (max-width: 640.98px) {
+        .brand-text {
+            font-size: 1rem;
+        }
+        
+        .modern-nav-link {
+            margin: 0.125rem 0.5rem;
+            padding: 0.75rem 0.875rem !important;
+        }
+        
+        .nav-icon {
+            width: 2.25rem;
+            height: 2.25rem;
+            margin-right: 0.75rem;
+        }
+        
+        .nav-icon i {
+            font-size: 1rem;
+        }
+        
+        .nav-text {
+            font-size: 0.8125rem;
+        }
+
+        /* Ensure navigation is visible on mobile when expanded */
+        .nav-scrollable:not(.collapse) {
+            display: block !important;
+            height: auto !important;
+        }
+    }
+
+    @@media (min-width: 641px) {
+        /* Always show navigation on desktop */
+        .nav-scrollable {
+            display: block !important;
+            height: auto !important;
+            opacity: 1 !important;
+            transform: none !important;
+        }
+    }
+</style>
+

@@ -1,0 +1,147 @@
+@page "/employees/details/{id:int}"
+@using AssetManagementApp.Services
+@using AssetManagementApp.Models
+@inject IEmployeeService EmployeeService
+@inject NavigationManager Navigation
+@attribute [Authorize]
+
+<PageTitle>Employee Details - Asset Management</PageTitle>
+
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">Employee Details</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <div class="btn-group me-2">
+            <button type="button" class="btn btn-outline-secondary" @onclick="GoBack">
+                <i class="fas fa-arrow-left"></i> Back to List
+            </button>
+            <button type="button" class="btn btn-primary" @onclick="EditEmployee">
+                <i class="fas fa-edit"></i> Edit
+            </button>
+        </div>
+    </div>
+</div>
+
+@if (employee == null)
+{
+    <div class="d-flex justify-content-center">
+        <div class="spinner-border" role="status">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+    </div>
+}
+else
+{
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Employee Information</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <p><strong>Employee ID:</strong> @employee.Id</p>
+                            <p><strong>Full Name:</strong> @employee.FullName</p>
+                            <p><strong>Department:</strong> @employee.Department</p>
+                        </div>
+                        <div class="col-md-6">
+                            <p><strong>Email:</strong> @employee.Email</p>
+                            <p><strong>Phone:</strong> @employee.PhoneNumber</p>
+                            <p><strong>Designation:</strong> @employee.Designation</p>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <p><strong>Status:</strong> 
+                                <span class="badge bg-@(employee.Status == EmployeeStatus.Active ? "success" : "secondary")">
+                                    @employee.Status
+                                </span>
+                            </p>
+                        </div>
+                        <div class="col-md-6">
+                            <p><strong>Created Date:</strong> @employee.CreatedDate.ToString("MMM dd, yyyy")</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Asset Assignment History -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Asset Assignment History</h5>
+                </div>
+                <div class="card-body">
+                    @if (employee.AssetAssignments?.Any() == true)
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-striped">
+                                <thead class="table-dark">
+                                    <tr>
+                                        <th>Asset</th>
+                                        <th>Serial Number</th>
+                                        <th>Assigned Date</th>
+                                        <th>Returned Date</th>
+                                        <th>Status</th>
+                                        <th>Notes</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var assignment in employee.AssetAssignments.OrderByDescending(aa => aa.AssignedDate))
+                                    {
+                                        <tr>
+                                            <td>@assignment.Asset.AssetName</td>
+                                            <td>@assignment.Asset.SerialNumber</td>
+                                            <td>@assignment.AssignedDate.ToString("MMM dd, yyyy")</td>
+                                            <td>@(assignment.ReturnedDate?.ToString("MMM dd, yyyy") ?? "-")</td>
+                                            <td>
+                                                <span class="badge bg-@(assignment.IsActive ? "success" : "secondary")">
+                                                    @(assignment.IsActive ? "Active" : "Returned")
+                                                </span>
+                                            </td>
+                                            <td>@assignment.Notes</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle"></i> No asset assignments found for this employee.
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+    
+    private Employee? employee;
+
+    protected override async Task OnInitializedAsync()
+    {
+        employee = await EmployeeService.GetEmployeeByIdAsync(Id);
+        if (employee == null)
+        {
+            Navigation.NavigateTo("/employees");
+        }
+    }
+
+    private void GoBack()
+    {
+        Navigation.NavigateTo("/employees");
+    }
+
+    private void EditEmployee()
+    {
+        Navigation.NavigateTo($"/employees/edit/{Id}");
+    }
+}

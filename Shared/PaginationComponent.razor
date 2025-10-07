@@ -1,0 +1,81 @@
+@*
+    Reusable pagination component for navigating through large datasets.
+    Provides previous/next navigation and displays page numbers with smart truncation.
+    Features responsive design and accessibility support.
+    Only displays when there are multiple pages to navigate.
+*@
+@if (TotalPages > 1)
+{
+    <nav aria-label="Page navigation">
+        <ul class="pagination justify-content-center">
+            <!-- Previous button -->
+            <li class="page-item @(CurrentPage == 1 ? "disabled" : "")">
+                <button class="page-link" @onclick="() => OnPageChanged.InvokeAsync(CurrentPage - 1)" disabled="@(CurrentPage == 1)">
+                    <i class="fas fa-chevron-left"></i> Previous
+                </button>
+            </li>
+
+            <!-- Page numbers -->
+            @for (int page = Math.Max(1, CurrentPage - 2); page <= Math.Min(TotalPages, CurrentPage + 2); page++)
+            {
+                var pageNumber = page; // Capture for lambda
+                <li class="page-item @(CurrentPage == page ? "active" : "")">
+                    <button class="page-link" @onclick="() => OnPageChanged.InvokeAsync(pageNumber)">
+                        @pageNumber
+                    </button>
+                </li>
+            }
+
+            <!-- Next button -->
+            <li class="page-item @(CurrentPage == TotalPages ? "disabled" : "")">
+                <button class="page-link" @onclick="() => OnPageChanged.InvokeAsync(CurrentPage + 1)" disabled="@(CurrentPage == TotalPages)">
+                    Next <i class="fas fa-chevron-right"></i>
+                </button>
+            </li>
+        </ul>
+    </nav>
+
+    <div class="d-flex justify-content-between align-items-center mt-2">
+        <small class="text-muted">
+            Showing @((CurrentPage - 1) * PageSize + 1) to @(Math.Min(CurrentPage * PageSize, TotalCount)) of @TotalCount entries
+        </small>
+        <div class="d-flex align-items-center">
+            <label class="me-2">Page size:</label>
+            <select class="form-select form-select-sm" style="width: auto;" @bind="PageSize" @bind:after="HandlePageSizeChanged">
+                <option value="5">5</option>
+                <option value="10">10</option>
+                <option value="25">25</option>
+                <option value="50">50</option>
+            </select>
+        </div>
+    </div>
+}
+
+@code {
+    /// <summary>Gets or sets the current page number (1-based)</summary>
+    [Parameter] public int CurrentPage { get; set; } = 1;
+    
+    /// <summary>Gets or sets the total number of pages available</summary>
+    [Parameter] public int TotalPages { get; set; }
+    
+    /// <summary>Gets or sets the total count of items across all pages</summary>
+    [Parameter] public int TotalCount { get; set; }
+    
+    /// <summary>Gets or sets the number of items per page</summary>
+    [Parameter] public int PageSize { get; set; } = 10;
+    
+    /// <summary>Event callback invoked when the current page changes</summary>
+    [Parameter] public EventCallback<int> OnPageChanged { get; set; }
+    
+    /// <summary>Event callback invoked when the page size changes</summary>
+    [Parameter] public EventCallback<int> OnPageSizeChanged { get; set; }
+
+    /// <summary>
+    /// Handles page size changes and notifies the parent component.
+    /// Triggers a callback to update the data display with the new page size.
+    /// </summary>
+    private async Task HandlePageSizeChanged()
+    {
+        await OnPageSizeChanged.InvokeAsync(PageSize);
+    }
+}
